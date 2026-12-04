@@ -465,14 +465,26 @@ def call_gemini_ai(api_key, prompt):
             {"category": "HARM_CATEGORY_SEXUALLY_EXPLICIT", "threshold": "BLOCK_NONE"},
             {"category": "HARM_CATEGORY_DANGEROUS_CONTENT", "threshold": "BLOCK_NONE"},
         ]
+        
+        # Filter agar model khusus suara (tts/audio) atau gambar tidak ikut terpilih
         available_models = [
             m.name
             for m in genai.list_models()
             if "generateContent" in m.supported_generation_methods
+            and "tts" not in m.name.lower()
+            and "audio" not in m.name.lower()
+            and "image" not in m.name.lower()
         ]
+        
+        # Prioritaskan gemini-2.5-flash, jika tidak ada cari model 'flash' lainnya
         selected_model = next(
-            (m for m in available_models if "1.5-flash" in m), available_models[0]
+            (m for m in available_models if "gemini-2.5-flash" in m),
+            next(
+                (m for m in available_models if "flash" in m),
+                available_models[0]
+            )
         )
+        
         model = genai.GenerativeModel(
             model_name=selected_model, safety_settings=safety_settings
         )
