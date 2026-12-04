@@ -378,26 +378,32 @@ def create_formatted_docx(text, title=""):
             heading_text = safe_line.replace("#", "").replace("**", "").strip()
             doc.add_heading(heading_text, level=1)
 
-        elif re.match(r"^[a-z]\.\s", clean_line):
-            p = add_markdown_paragraph(doc, safe_line)
-            p.paragraph_format.left_indent = Pt(36)
-            p.paragraph_format.first_line_indent = Pt(-18)
+        elif re.match(r"^[a-z]\.\s+", clean_line):
+            formatted_line = re.sub(r"^([a-z]\.)\s+", r"\1\t", safe_line)
+            p = add_markdown_paragraph(doc, formatted_line)
+            p.paragraph_format.left_indent = Pt(40)
+            p.paragraph_format.first_line_indent = Pt(-20)
+            p.paragraph_format.tab_stops.add_tab_stop(Pt(40))
 
-        elif re.match(r"^\d+\.\s", clean_line):
-            p = add_markdown_paragraph(doc, safe_line)
-            p.paragraph_format.left_indent = Pt(18)
-            p.paragraph_format.first_line_indent = Pt(-18)
+        elif re.match(r"^\d+\.\s+", clean_line):
+            formatted_line = re.sub(r"^(\d+\.)\s+", r"\1\t", safe_line)
+            p = add_markdown_paragraph(doc, formatted_line)
+            p.paragraph_format.left_indent = Pt(20)
+            p.paragraph_format.first_line_indent = Pt(-20)
+            p.paragraph_format.tab_stops.add_tab_stop(Pt(20))
 
         elif clean_line.startswith(("* ", "- ")):
-            text_part = safe_line[2:]
+            text_part = safe_line[2:].strip()
             if leading_spaces >= 2:
-                p = add_markdown_paragraph(doc, "○   " + text_part)
-                p.paragraph_format.left_indent = Pt(36)
-                p.paragraph_format.first_line_indent = Pt(-18)
+                p = add_markdown_paragraph(doc, "○\t" + text_part)
+                p.paragraph_format.left_indent = Pt(40)
+                p.paragraph_format.first_line_indent = Pt(-20)
+                p.paragraph_format.tab_stops.add_tab_stop(Pt(40))
             else:
-                p = add_markdown_paragraph(doc, "•   " + text_part)
-                p.paragraph_format.left_indent = Pt(18)
-                p.paragraph_format.first_line_indent = Pt(-18)
+                p = add_markdown_paragraph(doc, "•\t" + text_part)
+                p.paragraph_format.left_indent = Pt(20)
+                p.paragraph_format.first_line_indent = Pt(-20)
+                p.paragraph_format.tab_stops.add_tab_stop(Pt(20))
 
         else:
             add_markdown_paragraph(doc, safe_line)
