@@ -75,44 +75,55 @@ def apply_custom_ui():
             box-shadow: 0 1px 3px rgba(0,0,0,0.1) !important; /* Sedikit bayangan agar menonjol */
         }
         
-        /* 4. TABEL (Identitas dengan Kolom Kiri Hijau) */
+        /* 4. TABEL */
         .ai-output-card table {
             width: 100%;
             border-collapse: collapse;
             margin-bottom: 1.5rem;
         }
-        /* Menyembunyikan Header Markdown (opsional agar mirip gambar) */
-        /* .ai-output-card thead {
-            display: none; 
-        }
-        */
         
-        /* Menampilkan header tabel dengan latar belakang abu-abu terang / biru muda */
-            .ai-output-card thead {
-                background-color: #f1f5f9;
-                color: #1e293b;
-                text-align: left;
-            }
+        .ai-output-card thead {
+            background-color: #f1f5f9;
+            color: #1e293b;
+            text-align: left;
+        }
 
-            .ai-output-card th, .ai-output-card td {
-                padding: 10px 12px;
-                border: 1px solid #cbd5e1;
-            }
+        .ai-output-card th, .ai-output-card td {
+            padding: 10px 12px;
+            border: 1px solid #cbd5e1;
+        }
             
         .ai-output-card td {
             padding: 12px 15px;
-            border-bottom: 1px solid #E5E7EB; /* Garis bawah saja yang terlihat */
+            border-bottom: 1px solid #F7FEE7;
             border-top: none;
             border-left: none;
             border-right: none;
         }
-        /* Kolom pertama warna hijau muda */
-        .ai-output-card td:first-child {
-            background-color: #F7FEE7; /* Hijau pastel sangat muda */
+
+        /* ---------------------------------------------------- */
+        /* A. KHUSUS TABEL KE-1 (TABEL IDENTITAS)               */
+        /* ---------------------------------------------------- */
+        .ai-output-card table:first-of-type td:first-child {
+            background-color: #F7FEE7 !important; /* Hijau pastel */
             font-weight: 600;
             width: 35%;
             color: #4B5563;
         }
+
+        /* ---------------------------------------------------- */
+        /* B. KHUSUS TABEL KE-2, 3, DST (TABEL BIASA)           */
+        /* ---------------------------------------------------- */
+        /* Zebra baris ganjil */
+        .ai-output-card table:not(:first-of-type) tbody tr:nth-child(odd) {
+            background-color: #F7FEE7 !important;
+        }
+        
+        /* Baris genap (putih) */
+        .ai-output-card table:not(:first-of-type) tbody tr:nth-child(even) {
+            background-color: #FFFFFF !important;
+        }
+        
         /* 5. SUB-SUB-BAGIAN (Label Pil Kuning - Heading 4 / ####) */
         .ai-output-card h4 {
             background-color: #FEF08A !important; /* Kuning Pastel Soft */
@@ -144,8 +155,6 @@ from docx.oxml.shared import OxmlElement
 from docx.oxml.ns import qn
 from io import BytesIO
 
-
-# --- 🪄 FUNGSI SIHIR: MENAMBAHKAN WARNA LATAR (BACKGROUND) DI WORD ---
 # --- 🪄 FUNGSI SIHIR: WARNA LATAR PARAGRAF & SEL TABEL DI WORD ---
 def set_paragraph_bg_color(paragraph, color_hex):
     """Fungsi khusus memanipulasi XML Word untuk memberi warna latar paragraf"""
@@ -166,8 +175,6 @@ def set_cell_bg_color(cell, color_hex):
     shading_elm.set(qn("w:fill"), color_hex)
     tcPr.append(shading_elm)
 
-
-# --- FUNGSI PARSER DOCX (VERSI ULTIMATE TAMPILAN WEB) ---
 # --- FUNGSI PARSER DOCX (Dengan Pendeteksi Warna Label Deep Learning) ---
 def add_markdown_paragraph(doc_or_cell, text, style=None):
     if style:
@@ -239,19 +246,26 @@ def create_formatted_docx(text, title):
         for i, row in enumerate(valid_data):
             for j, cell_text in enumerate(row):
                 if j < cols_count:
-                    # 2. Tangani <br> menjadi enter secara aman KHUSUS di dalam sel tabel
+                    # Tangani <br> menjadi enter secara aman KHUSUS di dalam sel tabel
                     clean_cell = cell_text.replace("**", "").strip()
                     clean_cell = clean_cell.replace("<br>", "\n").replace("<br/>", "\n").replace("<br />", "\n")
                     table.cell(i, j).text = clean_cell
 
+                    # 1. Pewarnaan Tabel Identitas (Hanya kolom paling kiri)
                     if is_identitas and j == 0:
                         set_cell_bg_color(table.cell(i, j), "F7FEE7")
 
-                    if not is_identitas and i == 0:
-                        set_cell_bg_color(table.cell(i, j), "F1F5F9")
-                        for paragraph in table.cell(i, j).paragraphs:
-                            for run in paragraph.runs:
-                                run.bold = True
+                    # 2. Pewarnaan Tabel Biasa (Header & Zebra-Striping)
+                    if not is_identitas:
+                        if i == 0:
+                            # Warna untuk Baris Judul (Header)
+                            set_cell_bg_color(table.cell(i, j), "effdcf")
+                            for paragraph in table.cell(i, j).paragraphs:
+                                for run in paragraph.runs:
+                                    run.bold = True
+                        elif i % 2 == 1:
+                            # Warna Selang-seling (Zebra) untuk baris isi ganjil
+                            set_cell_bg_color(table.cell(i, j), "f7fee7")
 
     for line in lines:
         clean_line = line.strip()
@@ -327,7 +341,7 @@ def create_formatted_docx(text, title):
             run.bold = True
             run.font.size = Pt(14)
             run.font.color.rgb = RGBColor(0x1D, 0x4E, 0xD8)
-            set_paragraph_bg_color(p, "EFF6FF")
+            set_paragraph_bg_color(p, "cdf7d4")
             p.paragraph_format.space_before = Pt(18)
             p.paragraph_format.space_after = Pt(12)
             continue
@@ -455,6 +469,7 @@ def create_formatted_docx(text, title):
     doc.save(target_stream)
     return target_stream.getvalue()
 
+# --- FUNGSI GLOBAL ---
 # --- FUNGSI GLOBAL ---
 def call_gemini_ai(api_key, prompt):
     try:
@@ -698,10 +713,7 @@ elif page == "3. Modul Ajar Expert":
         }
     }
     </style>
-    """, unsafe_allow_html=True)
-    
-    
-    
+    """, unsafe_allow_html=True)   
     
     d = st.session_state.data_modul
 
