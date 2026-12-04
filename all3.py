@@ -465,7 +465,7 @@ def call_gemini_ai(api_key, prompt):
             {"category": "HARM_CATEGORY_SEXUALLY_EXPLICIT", "threshold": "BLOCK_NONE"},
             {"category": "HARM_CATEGORY_DANGEROUS_CONTENT", "threshold": "BLOCK_NONE"},
         ]
-        
+
         # Filter agar model khusus suara (tts/audio) atau gambar tidak ikut terpilih
         available_models = [
             m.name
@@ -475,25 +475,40 @@ def call_gemini_ai(api_key, prompt):
             and "audio" not in m.name.lower()
             and "image" not in m.name.lower()
         ]
-        
-        # Prioritaskan gemini-2.5-flash, jika tidak ada cari model 'flash' lainnya
-        selected_model = next(
-            (m for m in available_models if "gemini-2.5-flash" in m),
-            next(
-                (m for m in available_models if "flash" in m),
-                available_models[0]
-            )
-        )
-        
-        model = genai.GenerativeModel(
-            model_name=selected_model, safety_settings=safety_settings
-        )
-        response = model.generate_content(prompt)
-        return (
-            response.text
-            if response.candidates and response.candidates[0].content.parts
-            else "ERROR: Respons kosong."
-        )
+
+        # Susun urutan prioritas: (Nama Model, Batas Waktu Tunggu dalam Detik)
+        model_priority = []
+        pro_model = next((m for m in available_models if "gemini-2.5-pro" in m), None)
+        flash_model = next((m for m in available_models if "gemini-2.5-flash" in m), None)
+
+        if pro_model:
+            model_priority.append((pro_model, 35))   # Coba Pro dulu, maksimal tunggu 35 detik
+        if flash_model:
+            model_priority.append((flash_model, 90)) # Jika gagal/lama, otomatis pindah ke Flash
+
+        # Cadangan terakhir jika kedua model di atas tidak ada di daftar
+        if not model_priority and available_models:
+            fallback = next((m for m in available_models if "flash" in m), available_models[0])
+            model_priority.append((fallback, 90))
+
+        last_error = ""
+        for model_name, timeout_sec in model_priority:
+            try:
+                model = genai.GenerativeModel(
+                    model_name=model_name, safety_settings=safety_settings
+                )
+                response = model.generate_content(
+                    prompt,
+                    request_options={"timeout": timeout_sec}
+                )
+                if response.candidates and response.candidates[0].content.parts:
+                    return response.text
+            except Exception as e:
+                last_error = str(e)
+                # Jika timeout atau error kuota (429), diam-diam lanjut ke model berikutnya
+                continue
+
+        return f"ERROR: Semua model gagal merespons. Detail: {last_error}"
     except Exception as e:
         return f"ERROR: {str(e)}"
 
