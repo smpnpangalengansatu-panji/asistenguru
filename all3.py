@@ -216,12 +216,9 @@ def add_markdown_paragraph(doc_or_cell, text, style=None):
 
 
 # --- FUNGSI PARSER DOCX (VERSI ULTIMATE: DUKUNG HEADING 1-4 & HIGHLIGHT KUNING) ---
-def create_formatted_docx(text, title):
+def create_formatted_docx(text, title=""):
     # 1. Tidak ada lagi replace <br> global di sini agar tabel aman
     doc = Document()
-
-    title_head = doc.add_heading(title, 0)
-    title_head.alignment = 1
 
     lines = text.split("\n")
     is_table = False
